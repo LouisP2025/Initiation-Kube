@@ -1,7 +1,7 @@
 ## Exercice 1 : Prise en main de Helm et CloudNativePG
 
 **Installation**
-- *helm version* : Helm disponible sur le VS Code d'Onyxia
+- *helm version* : Helm disponible sur le VsCode d'Onyxia
 - *helm repo add cnpg https://cloudnative-pg.github.io/charts* puis *helm repo update* : ajout du dépôt CNPG
 - *helm search repo cnpg* : 5 charts, dont 2 utiles au TP
     - *cnpg/cloudnative-pg* : l'opérateur, déjà installé sur le SSP Cloud
@@ -10,9 +10,9 @@
 **Pattern opérateur** : CNPG ajoute un type d'objet *Cluster* (CRD) ; on décrit la base voulue, l'opérateur crée et gère les Pods, volumes, Services et Secrets
 
 **Valeurs importantes de cnpg/cluster** (*helm show values cnpg/cluster*) indiquées par Claude
-- *cluster.instances* : 3 par défaut → 1 dans le TP (pas de haute disponibilité)
-- *cluster.storage.size* : 8Gi par défaut → 1Gi
-- *cluster.initdb* : base *app* par défaut → base *reviews*, propriétaire *admin*
+- *cluster.instances* : 3 par défaut changé en 1 dans le TP (pas de haute disponibilité)
+- *cluster.storage.size* : 8Gi par défaut changé 1Gi
+- *cluster.initdb* : base *app* par défaut changé base *reviews*, propriétaire *admin*
 - Le reste (sauvegardes, restauration, réplication, supervision) n'est pas utilisé
 
 ## Exercice 2 : Un chart pour le backend
@@ -37,8 +37,8 @@
 - *NOTES.txt* : remplacé par un message simple (nom du Service, commande pour les logs, fourni par Claude)
 
 ### 2.3 Validation et déploiement
-- *helm lint ./backend-app* donne *0 chart(s) failed*
-- *helm template ma-release ./backend-app* : manifests générés conformes
+- *helm lint ./backend-app* donne *0 chart(s) failed*, pas d'erreur de syntaxe
+- *helm template ma-release ./backend-app* : les manifests générés sont conformes
 
 ![helm template](captures/Capture_tp7(1).png)
 
@@ -49,8 +49,8 @@
 ![helm install et logs](captures/Capture_tp7(2).png)
 
 ### Difficultés rencontrées
-- Très fastidieux de chercher les lignes à modifier. J'ai indiqué quelques erreurs, mais il y en a eu beaucoup !
-- *helm lint* : *NOTES.txt* utilisait des sections supprimées de *values.yaml* simplifié par Claude
+- Très fastidieux de chercher les lignes à modifier. J'ai mis longtemps à gérer la syntaxe Go. J'ai indiqué quelques erreurs, mais il y en a eu beaucoup plus !
+- *helm lint* : *NOTES.txt* utilisait des sections supprimées de *values.yaml* simplifié par Claude.
 - *helm lint* : *mapping values are not allowed* dans *deployment.yaml* : faute de frappe dans le template, corrigée
 - Probes par défaut sur */* : remplacées par des probes TCP (vues en cours) pas pensé au premier coup, demandé à Claude.
 
@@ -111,4 +111,4 @@
 ### Difficultés rencontrées
 - Numéro de révision du rollback différent de l'énoncé, à cause de l'upgrade en échec de l'exercice 3 : vérification avec *helm history* avant le rollback
 - Faute de frappe dans le nom de *values-prod.yaml* : renommé avec *mv*
-- penser à néttoyer *helm uninstall ma-release* et vérifier *kubectl get all*
+- penser à nettoyer *helm uninstall ma-release* et vérifier *kubectl get all*
