@@ -64,6 +64,13 @@
 │   │   └── Capture_tp5(5).png
 │   ├── compte-rendu.md
 │   └── python-api-deployment.yaml
+├── TP6
+│   ├── backend.yaml
+│   ├── compte-rendu.md
+│   ├── frontend.yaml
+│   ├── ingress.yaml
+│   ├── postgres.yaml
+│   └── secret.yaml
 ├── TP7
 │   ├── backend-app
 │   │   ├── Chart.lock

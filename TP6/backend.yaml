@@ -1,0 +1,79 @@
+# ---------- Deployment : fait tourner l'API backend ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+    # Attend que la base réponde
+      initContainers:
+        - name: wait-for-db
+          image: postgres:13
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo 'Attente de la base...'; sleep 2; done"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+      containers:
+        - name: backend
+          # On va chercher l'image sur dockerHub
+          image: hugosmn5/backend-3-tier:1.1
+          # Connexion à la base
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: username
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+            - name: DB
+              value: "reviews"
+            # On indique le bon nom du service PostgreSQL
+            - name: DB_HOST
+              value: "postgres"
+          readinessProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+# ---------- Service : donne le nom "backend" à l'API dans le namespace ----------
+apiVersion: v1
+kind: Service
+metadata:
+  # On indique le nom que le frontend utilise pour appeler l'API
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+
