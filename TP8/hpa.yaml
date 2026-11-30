@@ -1,0 +1,21 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: python-api-hpa
+spec:
+  # Le Deployment dont le HPA ajuste le nombre de replicas
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: python-api
+  # Bornes : jamais moins de 3 Pods, jamais plus de 10
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        # Objectif : 70 % de la request CPU (70 % de 100m = 70m par Pod en moyenne)
+        type: Utilization
+        averageUtilization: 70

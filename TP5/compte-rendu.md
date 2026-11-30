@@ -87,9 +87,10 @@
 - *rolled back* : retour à la révision précédente,
 - Avertissement : le Deployment avait été créé avec *kubectl apply* ; le rollback modifie le cluster mais pas l'annotation *last-applied-configuration*, donc le manifest ne correspond plus à ce qui tourne. Il est recommandé de revenir en arrière en réappliquant l'ancien fichier plutôt qu'avec *undo*
 
-**Pause et reprise** : *kubectl rollout pause* puis *kubectl rollout resume*
-- *paused* puis *resumed* : la pause suspend les mises à jour du Deployment ; aucune modification n'ayant été faite entre les deux, la reprise n'a déclenché aucun changement.
-Il aurait été interessant de faire des modifications pour voir, mais je n'ai pas eu le temps pendant le TP.
-- *kubectl rollout status* donne *successfully rolled out* : Deployment stable après la reprise
+*kubectl rollout pause* puis *kubectl rollout resume*
+- la pause suspend les mises à jour du Deployment ; aucune modification n'ayant été faite entre les deux, la reprise n'a déclenché aucun changement.
+- Il aurait été interessant de faire des modifications pour voir, mais je n'ai pas eu le temps pendant le TP.
+
+*kubectl rollout status* donne *successfully rolled out* : Deployment stable après la reprise
 
 ![Commandes rollout](captures/Capture_tp5(5).png)

@@ -5,8 +5,13 @@ metadata:
   # On donne un nom au Service : 
   name: python-api
 spec:
-  # On choisi le type : ClusterIP 
-  type: ClusterIP
+  replicas: 3
+  # Stratégie de mise à jour progressive
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1   # au plus 1 Pod indisponible pendant la mise à jour
+      maxSurge: 1         # au plus 1 Pod en plus des 3 demandés
   selector:
   # on utilise la même app que dans le tp2
     app: python-api
