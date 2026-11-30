@@ -1,7 +1,7 @@
 # Nom du composant (
 appName: backend 
 
-replicaCount: 1
+replicaCount: 2
 
 image:
   # on utilise l'image de l'énoncé
@@ -29,8 +29,7 @@ service:
 
 # Variables d'environnement (connexion PostgreSQL à l'exercice 3)   
 env:
-  - name: DB  
-    value: "reviews"
+  DB: "reviews"
 
 resources: {}
 
@@ -54,3 +53,13 @@ volumeMounts: []
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+# Configuration du cluster PostgreSQL (dépendance CNPG)
+postgresql:
+  cluster:
+    instances: 1
+    storage:
+      size: "1Gi"
+    initdb:
+      database: reviews
+      owner: admin

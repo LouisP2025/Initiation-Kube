@@ -53,3 +53,62 @@
 - *helm lint* : *NOTES.txt* utilisait des sections supprimées de *values.yaml* simplifié par Claude
 - *helm lint* : *mapping values are not allowed* dans *deployment.yaml* : faute de frappe dans le template, corrigée
 - Probes par défaut sur */* : remplacées par des probes TCP (vues en cours) pas pensé au premier coup, demandé à Claude.
+
+
+## Exercice 3 : Intégration de PostgreSQL via CNPG
+
+### 3.1 Dépendance
+- *Chart.yaml* : dépendance *cluster* (dépôt CNPG), alias *postgresql*
+- *helm dependency update* : téléchargement de *cluster-x.tgz* dans *charts/* et création de *Chart.lock* 
+
+### 3.3 Mise à jour du chart
+- *values.yaml* :
+    - section *postgresql.cluster* : *instances: 1*, *storage.size: 1Gi*, *initdb*
+    - *env* transformé en dictionnaire (*env.DB*)
+- *deployment.yaml* :
+    - *DB_HOST* = *{{ printf "%s-postgresql-rw" .Release.Name }}* devient *ma-release-postgresql-rw*
+    - *DB_USER* / *DB_PASS* lus dans le secret *ma-release-postgresql-app* via *secretKeyRef* : aucun mot de passe dans le chart
+
+### 3.4 Déploiement
+- *helm upgrade ma-release ./backend-app*
+- *kubectl describe cluster ma-release-postgresql* : *Cluster in healthy state*, 1 instance, 1Gi, base *reviews*, primaire *ma-release-postgresql-1*
+- Ressources créées par l'opérateur : Services *-rw*, *-ro*, *-r* ; secrets *-app*, *-superuser*, certificats TLS ; PodDisruptionBudget, ServiceAccount
+- Backend en *1/1 Running* (2 redémarrages en attendant la base), logs sans erreur de connexion
+
+![Cluster](captures/Capture_tp7(3).png)
+
+
+### Difficultés rencontrées
+- *helm repo* perdu au redémarrage du service VS Code (*no repositories configured*) : dépôt CNPG ré-ajouté
+- *helm upgrade* en échec avec le chart *cluster* 0.0.9 : champs *null* refusés. Dépendance passée en 0.9.0
+- Démarrage du backend : *CreateContainerConfigError* (secret pas encore créé) puis redémarrages, le temps que la base soit prête
+
+
+## Exercice 4 – Mise à jour et rollback
+
+### 4.1 Mise à jour
+- *replicaCount: 2* dans *values.yaml*, puis *helm upgrade ma-release ./backend-app* donne révision 4
+- *kubectl get pods* : 2 Pods backend, avec le même préfixe (*7765c7f7db*) : simple ajout d'une copie, pas de nouvelle version des Pods
+- *helm history ma-release* : révisions 1 (install), 2 (upgrade en échec, chart CNPG 0.0.9), 3 (ajout de PostgreSQL), 4 (2 replicas, *deployed*)
+
+![Upgrade à 2 replicas](captures/Capture_tp7(4).png)
+
+### 4.2 Rollback
+- *helm rollback ma-release 3* (et non 2 comme dans l'énoncé : la révision 2 est l'upgrade en échec)
+- Le second Pod passe en *Terminating* puis disparaît : retour à 1 replica
+- *helm history* : nouvelle révision 5 *Rollback to 3* ; l'historique est conservé, la révision 4 passe en *superseded*
+- Le rollback modifie le cluster mais pas les fichiers : *replicaCount* remis à 1 dans *values.yaml*
+
+![Rollback](captures/Capture_tp7(5).png)
+
+### 4.3 Surcharge de valeurs
+- *values-prod.yaml* (hors du chart) : copie de *values.yaml* avec *replicaCount: 3*
+- *helm upgrade ma-release ./backend-app -f values-prod.yaml* donne révision 6
+- *kubectl get pods* : 3 Pods backend ; *kubectl get cluster* : PostgreSQL toujours à 1 instance, en *healthy state*
+
+![Surcharge avec values-prod.yaml](captures/Capture_tp7(6).png)
+
+### Difficultés rencontrées
+- Numéro de révision du rollback différent de l'énoncé, à cause de l'upgrade en échec de l'exercice 3 : vérification avec *helm history* avant le rollback
+- Faute de frappe dans le nom de *values-prod.yaml* : renommé avec *mv*
+- penser à néttoyer *helm uninstall ma-release* et vérifier *kubectl get all*
