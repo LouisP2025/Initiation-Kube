@@ -1,0 +1,28 @@
+# GAME DAY – tuer le pod postgres-1 du groupe cnpg
+# HYPOTHÈSE : si postgres-1 est le primaire, l'opérateur CNPG promeut un réplica
+#   en quelques secondes et le service postgres-rw suit le nouveau primaire ;
+#   la base n'est indisponible que pendant la bascule
+# RÉSULTAT OBSERVÉ :
+#   - avant : postgres-1 primary, postgres-2 replica (cluster de 2 instances)
+#   - postgres-1 tué par le PodChaos pendant la démonstration du groupe cnpg
+#   - l'opérateur CNPG a promu postgres-2 en primary [en N secondes],
+#     le service postgres-rw a été redirigé automatiquement vers lui
+#   - postgres-1 a été recréé par l'opérateur et est revenu en replica
+#   - aucune intervention manuelle nécessaire
+#   → hypothèse vérifiée : la bascule automatique fonctionne
+#   - limite : avec seulement 2 instances, le cluster n'a plus de réplica
+#     tant que postgres-1 n'est pas revenu ; une seconde panne couperait la base
+#     (3 instances recommandées en production)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: tuer-postgres-1
+  namespace: groupe-chaos
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    # Un pod précis, désigné par son namespace et son nom
+    pods:
+      groupe-cnpg:
+        - postgres-1
