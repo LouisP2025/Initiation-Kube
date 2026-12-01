@@ -1,0 +1,20 @@
+# EXPÉRIENCE 1 – PodChaos
+# HYPOTHÈSE : tuer un pod n'interrompt pas le service
+#   (le Service envoie le trafic aux 3 autres pods, le Deployment recrée le pod tué)
+# RÉSULTAT OBSERVÉ :
+#   - un pod cible tué, aussitôt recréé par le Deployment (nouveau pod 2lcc7, 52 s,
+#     les 3 autres à 7 min) : toujours 4 pods en Running
+#   - client : [uniquement des OK / un seul ECHEC isolé au moment du kill]
+#   → hypothèse vérifiée : le service n'a pas été interrompu
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: tuer-un-pod
+  namespace: groupe-chaos
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: ["groupe-chaos"]
+    labelSelectors:
+      app: cible

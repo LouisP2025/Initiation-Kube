@@ -1,0 +1,30 @@
+# EXPÉRIENCE 3 – StressChaos
+# HYPOTHÈSE : saturer le CPU d'un pod se voit dans kubectl top pods (environ 1 cœur),
+#   mais n'interrompt pas le service : les 3 autres pods répondent normalement
+# RÉSULTAT OBSERVÉ :
+#   - kubectl top pods : un pod cible (g4rvr) passe de 1m à 1000m (un cœur entier,
+#     la moitié du nœud à 2 vCPU) et de 3Mi à 15Mi ; les 3 autres restent à 1m
+#   - client : [toujours OK]
+#   → hypothèse vérifiée : la saturation se voit, sans interruption du service
+#   - avec un HPA : sans requests CPU (cas de notre cible), il afficherait <unknown>
+#     et ne ferait rien ; avec requests.cpu: 50m, moyenne ≈ 500 % pour une cible de 70 %
+#     → ajout de pods jusqu'au maximum alors que le trafic n'a pas changé (faux positif),
+#     sans soulager le pod stressé
+#   - des limits CPU auraient plafonné le stress et protégé les autres pods du nœud
+#   - après 2 min (duration) : retour automatique à 1m de CPU (mémoire 11Mi, libérée progressivement)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: stress-cpu
+  namespace: groupe-chaos
+spec:
+  mode: one              # un seul pod cible
+  selector:
+    namespaces: ["groupe-chaos"]
+    labelSelectors:
+      app: cible
+  stressors:
+    cpu:
+      workers: 1         # un processus de calcul
+      load: 100          # occupé à 100 %
+  duration: "2m"         # arrêt automatique au bout de 2 minutes

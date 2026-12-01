@@ -1,0 +1,25 @@
+# EXPÉRIENCE 2 – NetworkChaos
+# HYPOTHÈSE : 300 ms de latence sur les pods cibles augmentent le temps de réponse
+#   côté client d'au moins 300 ms pendant 2 minutes, sans provoquer d'échec
+# RÉSULTAT OBSERVÉ :
+#   - temps de réponse (time wget) : 0,02 s avant → 0,69 s pendant la latence
+#   - +0,67 s ≈ 2 × 300 ms : le délai s'applique à chaque paquet envoyé par la cible
+#     (ouverture de connexion + réponse HTTP)
+#   - client : toujours OK, mais requêtes plus espacées
+#   - fin automatique au bout de 2 minutes (duration)
+#   → hypothèse vérifiée (temps de réponse augmenté d'au moins 300 ms, sans échec)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: latence-300ms
+  namespace: groupe-chaos
+spec:
+  action: delay          # ajouter un délai sur le réseau
+  mode: all              # sur tous les pods cibles
+  selector:
+    namespaces: ["groupe-chaos"]
+    labelSelectors:
+      app: cible
+  delay:
+    latency: "300ms"     # délai ajouté à chaque paquet envoyé par les pods cibles
+  duration: "2m"         # la panne s'arrête seule au bout de 2 minutes

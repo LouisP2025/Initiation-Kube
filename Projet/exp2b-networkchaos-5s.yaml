@@ -1,0 +1,24 @@
+# EXPÉRIENCE 2 bis – NetworkChaos, latence de 5 s
+# HYPOTHÈSE : avec 5 s de latence, le temps de réponse dépasse le délai d'attente
+#   du client (wget -T 2), les requêtes échouent : le service est perçu comme coupé
+# RÉSULTAT OBSERVÉ :
+#   - temps de réponse (time wget, sans limite) : 10,12 s ≈ 2 × 5 s
+#     (délai appliqué à l'ouverture de connexion et à la réponse)
+#   - client (wget -T 2) : ECHEC, la réponse arrive après le délai d'attente
+#   → hypothèse vérifiée : tous les pods tournent, mais le service est perçu comme coupé
+#   - comparaison : 300 ms ralentit le service (0,02 → 0,69 s), 5 s le rend inutilisable
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: latence-5s
+  namespace: groupe-chaos
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: ["groupe-chaos"]
+    labelSelectors:
+      app: cible
+  delay:
+    latency: "5s"
+  duration: "2m"

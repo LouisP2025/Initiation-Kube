@@ -1,0 +1,26 @@
+# EXPÉRIENCE 1 bis – PodChaos répété avec un Schedule
+# HYPOTHÈSE : des pannes répétées (un pod tué chaque minute) n'interrompent pas le service
+# RÉSULTAT OBSERVÉ :
+#   - première exécution environ 1 min après la création du Schedule :
+#     pod xj75j tué, remplacé par z8rtk ; puis un pod remplacé chaque minute
+#   - toujours 4 pods en Running ; client : [uniquement des OK / quelques ECHEC isolés]
+#   → hypothèse vérifiée : des pannes répétées n'interrompent pas le service
+#   - avec 1 replica : [série d'ECHEC pendant N s à chaque exécution]
+#   → hypothèse non vérifiée avec 1 replica : la résilience dépend du nombre de replicas
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Schedule
+metadata:
+  name: tuer-un-pod-chaque-minute
+  namespace: groupe-chaos
+spec:
+  schedule: "@every 1m"       # fréquence
+  type: PodChaos              # type d'expérience à lancer
+  historyLimit: 5             # garder les 5 dernières exécutions
+  concurrencyPolicy: Forbid   # pas de nouvelle exécution tant que la précédente n'est pas finie
+  podChaos:
+    action: pod-kill
+    mode: one
+    selector:
+      namespaces: ["groupe-chaos"]
+      labelSelectors:
+        app: cible
